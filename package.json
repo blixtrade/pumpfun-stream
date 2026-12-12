@@ -1,0 +1,48 @@
+{
+  "name": "pumpfun-stream",
+  "version": "1.0.0",
+  "description": "Stream pump.fun launches, graduations and a coin's trades live over one WebSocket, the moment they land on chain. CLI and Node library, with an HTTP fallback. Powered by memecoinapi.com.",
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js",
+  "bin": {
+    "pumpfun-stream": "cli.js"
+  },
+  "files": [
+    "index.js",
+    "cli.js",
+    "lib"
+  ],
+  "scripts": {
+    "test": "node --test test/run.test.js"
+  },
+  "keywords": [
+    "memecoin",
+    "solana",
+    "pumpfun",
+    "pump-fun",
+    "crypto",
+    "memecoin-api",
+    "solana-api",
+    "nodejs",
+    "cli",
+    "web3",
+    "websocket",
+    "real-time",
+    "live-feed",
+    "token-launch",
+    "sniper",
+    "trading-bot",
+    "pumpfun-api",
+    "pumpfun-websocket"
+  ],
+  "homepage": "https://memecoinapi.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blixtrade/pumpfun-stream.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

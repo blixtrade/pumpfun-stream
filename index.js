@@ -1,0 +1,29 @@
+import { call, addr, API, KEY_URL, MemecoinApiError } from './lib/client.js';
+import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
+export { API, KEY_URL, MemecoinApiError };
+export const USAGE = 'Usage: pumpfun-stream [launches|graduations|trades|recent] [--mint <mint>] [--limit 20] [--json]';
+
+/** The stream's last events over plain HTTP. type: launches or graduations. */
+export const recent = ({ type = 'launches', limit = 20, ...o } = {}) => call('/v1/memecoin/stream/recent', { ...o, query: { type, limit } });
+
+/** Live events over WebSocket (Node 22+, or pass your own WebSocket class). Returns the socket. */
+export function stream({ channel = 'launches', mint, onEvent, key = process.env.MEMECOINAPI_KEY, WebSocketImpl = globalThis.WebSocket } = {}) {
+  if (!key) throw new MemecoinApiError('No API key. Make one at ' + KEY_URL + ', then: export MEMECOINAPI_KEY=c2a_...', 401, 'missing_api_key');
+  if (!WebSocketImpl) throw new Error('This Node has no WebSocket. Use Node 22+, pass WebSocketImpl (e.g. from the ws package), or use recent().');
+  const ws = new WebSocketImpl(API.replace(/^http/, 'ws') + '/v1/memecoin/stream?key=' + encodeURIComponent(key));
+  ws.onopen = () => ws.send(JSON.stringify(mint ? { subscribe: channel, mint } : { subscribe: channel }));
+  ws.onmessage = (m) => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'subscribed') onEvent?.(e); };
+  return ws;
+}
+
+export const line = (e) => [new Date(e.at || Date.now()).toLocaleTimeString(), e.type, e.symbol || e.side || '', e.type === 'trade' ? num(e.sol, 3) + ' SOL' : e.dex || '', e.mint].filter(Boolean).join('  ');
+
+export const view = (d) => table(d.events || [], [['WHEN', (e) => ago(e.at)], ['TYPE', (e) => e.type], ['TICKER', (e) => e.symbol], ['DEV BUY', (e) => e.creator_bought_sol == null ? '-' : num(e.creator_bought_sol) + ' SOL'], ['MINT', (e) => e.mint]]);
+
+export async function run(args) {
+  const what = args._[0] || 'launches';
+  if (what === 'recent') { const data = await recent({ type: args.type || 'launches', limit: Number(args.limit) || 20 }); return { data, text: view(data) }; }
+  if (!globalThis.WebSocket) { console.error('No WebSocket in this Node (needs 22+): showing the latest events over HTTP instead.'); const data = await recent({ type: what === 'graduations' ? 'graduations' : 'launches' }); return { data, text: view(data) }; }
+  stream({ channel: what, mint: args.mint, onEvent: (e) => console.log(args.json ? JSON.stringify(e) : line(e)) });
+  return new Promise(() => {});
+}
