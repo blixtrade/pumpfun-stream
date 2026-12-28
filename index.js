@@ -3,8 +3,11 @@ import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
 export const USAGE = 'Usage: pumpfun-stream [launches|graduations|trades|recent] [--mint <mint>] [--limit 20] [--json]';
 
-/** The stream's last events over plain HTTP. type: launches or graduations. */
-export const recent = ({ type = 'launches', limit = 20, ...o } = {}) => call('/v1/memecoin/stream/recent', { ...o, query: { type, limit } });
+export const recent = ({ type = 'launches', limit = 20, ...o } = {}) => {
+  const l = Number(limit);
+  if (!Number.isInteger(l) || l < 1 || l > 300) throw new Error('USAGE');
+  return call('/v1/memecoin/stream/recent', { ...o, query: { type, limit: l } });
+};
 
 /** Live events over WebSocket (Node 22+, or pass your own WebSocket class). Returns the socket. onError/onClose get the socket's error and close events. */
 export function stream({ channel = 'launches', mint, onEvent, onError, onClose, key = process.env.MEMECOINAPI_KEY, WebSocketImpl = globalThis.WebSocket } = {}) {
